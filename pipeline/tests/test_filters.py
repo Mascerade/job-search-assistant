@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -262,6 +263,39 @@ def test_clearance_and_part_time_are_filtered() -> None:
     assert not detail_verdict(posting(description="Must hold an active TS/SCI clearance."), SETTINGS).keep
     assert not detail_verdict(posting(employment_type="part_time"), SETTINGS).keep
     assert detail_verdict(posting(employment_type="full_time"), SETTINGS).keep
+
+
+NOW = datetime(2026, 12, 28, 12, tzinfo=UTC)
+
+
+def test_postings_older_than_the_age_limit_are_filtered() -> None:
+    old = posting(posted_at=NOW - timedelta(days=31))
+    v = detail_verdict(old, SETTINGS, now=NOW)
+    assert not v.keep
+    assert v.reason == "posted more than 30 days ago"
+    # Workday lists anything older as "Posted 30+ Days Ago" (exactly 30 days) until the detail
+    # page gives the real date: that alone must not filter it.
+    assert detail_verdict(posting(posted_at=NOW - timedelta(days=30)), SETTINGS, now=NOW).keep
+    assert detail_verdict(posting(posted_at=None), SETTINGS, now=NOW).keep
+    assert detail_verdict(posting(posted_at=datetime(2026, 11, 1)), SETTINGS, now=NOW).reason  # naive date
+    no_limit = SETTINGS.model_copy(update={"max_posting_age_days": None})
+    assert detail_verdict(old, no_limit, now=NOW).keep
+
+
+@pytest.mark.parametrize(
+    ("title", "keep"),
+    [
+        ("Technology Development Program Associate (Software Engineer) - August 2027", True),
+        ("Software Development Engineer, AWS Data Services, Early Career - 2027", True),
+        ("Software Engineer, New Grad", True),
+        ("Software Engineer, University Graduate", True),
+        ("Software Engineer (2026 start)", False),  # a year before you can start
+        ("Software Engineer II", False),
+    ],
+)
+def test_new_grad_programs_are_exempt_from_the_age_limit(title: str, keep: bool) -> None:
+    old = posting(title, posted_at=NOW - timedelta(days=90))
+    assert detail_verdict(old, SETTINGS, now=NOW).keep is keep
 
 
 # ---------- helpers ----------

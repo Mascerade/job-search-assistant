@@ -3,7 +3,8 @@
 Order (cheapest first):
   1. title_verdict    — does the title match a track, and is it obviously too senior / not full-time?
   2. location_verdict — your Greater Boston towns, US-remote, hybrid
-  3. detail_verdict   — needs the description: employment type, clearance, years of experience
+  3. detail_verdict   — after the detail page (which has Workday's real posting date): posting age,
+                        employment type, clearance, years of experience
 
 Anything borderline is kept; the AI fit score (milestone 3) catches the rest.
 """
@@ -12,6 +13,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from .models import EmploymentType, Posting, RemoteType, Settings, Track
 
@@ -271,7 +273,34 @@ def asks_for_programming(description: str) -> bool:
     return any(_PROGRAMMING.search(x) and not _NOT_NEEDED.search(x) for x in sentences)
 
 
-def detail_verdict(posting: Posting, settings: Settings, track: Track | None = None) -> Verdict:
+_NEW_GRAD = re.compile(r"\b(new grad|university grad|recent grad|early career)")
+
+
+def names_future_cohort(title: str, settings: Settings) -> bool:
+    """A new-grad program or a named start year you can make ("New Grad", "Early Career - 2027")?
+
+    These hire months ahead, so an old posting date doesn't mean the role is gone.
+    """
+    t = _words(title)
+    years = (int(y) for y in re.findall(r"\b20\d\d\b", t))
+    return bool(_NEW_GRAD.search(t)) or any(y >= settings.available_from.year for y in years)
+
+
+def too_old(posting: Posting, settings: Settings, now: datetime | None = None) -> bool:
+    """Posted more than settings.max_posting_age_days ago? No posting date → not too old."""
+    limit, posted = settings.max_posting_age_days, posting.posted_at
+    if limit is None or posted is None or names_future_cohort(posting.title, settings):
+        return False
+    if posted.tzinfo is None:
+        posted = posted.replace(tzinfo=UTC)
+    return ((now or datetime.now(UTC)) - posted).days > limit
+
+
+def detail_verdict(
+    posting: Posting, settings: Settings, track: Track | None = None, now: datetime | None = None
+) -> Verdict:
+    if too_old(posting, settings, now):
+        return Verdict(keep=False, reason=f"posted more than {settings.max_posting_age_days} days ago")
     if (
         track == "research"
         and posting.description

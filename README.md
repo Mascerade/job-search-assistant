@@ -97,9 +97,11 @@ uv run jobsearch daily             # fetch, filter, save to Supabase, close post
 ```
 
 Filtering is cheap and deterministic (no AI): title must match a track's keywords and not be senior
-or part-time; location must be one of your towns, US-remote, or hybrid; obvious mismatches in the
-description (5+ years required, security clearance) are dropped with a reason you can see under
-"Show filtered out" on Today. Borderline cases are kept for the AI score.
+or part-time; location must be one of your towns, US-remote, or hybrid; postings first published
+more than 30 days ago (except new-grad programs and titles naming a start year you can make, like
+"August 2027") and obvious mismatches in the description (5+ years required, security clearance) are
+dropped with a reason you can see under "Show filtered out" on Today. The age limit also keeps old
+postings you deleted from coming back. Borderline cases are kept for the AI score.
 
 **Tracks** are the four kinds of role the search looks for, each with its own title keywords on
 the Settings page: Software & ML, Program admin, University tech, and Computational research

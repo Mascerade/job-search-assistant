@@ -134,6 +134,10 @@ class Settings(BaseModel):
     # The first day Kojo can start a job (after graduating in May 2027). The website's Start
     # column and the tailoring order compare each posting's start window against it.
     available_from: date = date(2027, 6, 1)
+    # Postings first published more than this many days ago are filtered out (with the reason):
+    # a role that has been open a month is usually filled long before a June start, and the
+    # daily search would otherwise re-add old postings deleted from the database. None = no limit.
+    max_posting_age_days: int | None = 30
     experience_max_years: int = 2
     full_time_only: bool = True
     exclude_clearance: bool = True
