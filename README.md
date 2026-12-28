@@ -117,7 +117,10 @@ they are, and the job is marked closed when the employer takes the posting down.
 **Adzuna** (a job-board aggregator, free key at developer.adzuna.com) catches employers that aren't
 in `sources.yaml`. It searches job titles around Boston from the last 14 days. Its copies of jobs
 from employers we already read directly are skipped (`aliases:` in `sources.yaml` covers other
-names, like "Massachusetts Institute of Technology" for MIT). Adzuna only shares a snippet of each
+names, like "Massachusetts Institute of Technology" for MIT). Adzuna re-lists the same ad under a new
+id every week or two; a listing with the same company, title, and town as a job already saved from
+Adzuna is skipped as a repeat. (On employer boards, same-title postings stay separate: they're usually
+different openings.) Adzuna only shares a snippet of each
 description, so those jobs carry a "Short description" tag; open the link for the full posting.
 
 **Staffing agencies** (companies that post jobs for other employers, often as contracts, with the

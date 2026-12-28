@@ -166,3 +166,6 @@ class JobRow(TypedDict):
     tags: list[str]
     pipeline_state: PipelineState
     filter_reason: str | None
+    # From an aggregator (Adzuna): a job already saved from the same board with the same
+    # dedupe_key is a re-listing, not a separate opening (see ingest_postings).
+    aggregator: bool

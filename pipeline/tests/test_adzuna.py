@@ -16,7 +16,7 @@ from jobsearch.config import ConfigError
 from jobsearch.daily import AGGREGATOR_ATS, direct_companies, process_board, to_row
 from jobsearch.filters import Verdict
 from jobsearch.http import Http
-from jobsearch.models import Board, LocationSettings, Settings, TrackSettings
+from jobsearch.models import Board, LocationSettings, Posting, Settings, TrackSettings
 from jobsearch.sources import ADZUNA_PAGE, AdzunaError, fetch
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "sources" / "adzuna_search.json").read_text())
@@ -132,6 +132,12 @@ def test_aggregator_rows_are_tagged_short_description() -> None:
     assert row["tags"] == ["location-unclear", "short-description"]
     assert row["source"] == "adzuna"
     assert row["source_job_id"] == "Boston:4400000001"
+    assert row["aggregator"] is True  # re-listings on this board count as repeats
+
+
+def test_employer_board_rows_are_not_aggregator_rows() -> None:
+    p = Posting(source="greenhouse", board="greenhouse:acme", native_id="1", company="Acme", title="SWE")
+    assert to_row(p, Verdict(keep=True, track="software"))["aggregator"] is False
 
 
 def test_neighborhood_places_keep_their_town() -> None:

@@ -1,6 +1,6 @@
 -- Tests for the job-feed functions. Run with: npx supabase test db
 begin;
-select plan(18);
+select plan(22);
 
 -- First ingest: one new posting
 select is(
@@ -45,6 +45,37 @@ select is(
     "pipeline_state":"new"}]'::jsonb),
   '{"inserted": 1, "updated": 0, "duplicates": 0}'::jsonb,
   'two openings with the same title on one board are both kept'
+);
+
+-- An aggregator (Adzuna) re-lists the same ad under a new id: a repeat, not a new job
+select is(
+  public.ingest_postings('[{"source":"adzuna","source_job_id":"Boston:100","source_board":"adzuna:Boston",
+    "company":"Globex","title":"Data Analyst","location":"Boston","dedupe_key":"globex|data analyst|boston",
+    "pipeline_state":"new","aggregator":true}]'::jsonb),
+  '{"inserted": 1, "updated": 0, "duplicates": 0}'::jsonb,
+  'first aggregator listing is inserted'
+);
+update public.jobs set status = 'not_interested' where source_job_id = 'Boston:100';
+select is(
+  public.ingest_postings('[{"source":"adzuna","source_job_id":"Boston:200","source_board":"adzuna:Boston",
+    "company":"Globex","title":"Data Analyst","location":"Boston","dedupe_key":"globex|data analyst|boston",
+    "pipeline_state":"new","aggregator":true}]'::jsonb),
+  '{"inserted": 0, "updated": 0, "duplicates": 1}'::jsonb,
+  'an aggregator re-listing of a saved job is skipped, whatever its status'
+);
+select is(
+  public.ingest_postings('[{"source":"adzuna","source_job_id":"Boston:100","source_board":"adzuna:Boston",
+    "company":"Globex","title":"Data Analyst","location":"Boston","dedupe_key":"globex|data analyst|boston",
+    "pipeline_state":"new","aggregator":true}]'::jsonb),
+  '{"inserted": 0, "updated": 1, "duplicates": 0}'::jsonb,
+  'the original aggregator listing still updates itself'
+);
+select is(
+  public.ingest_postings('[{"source":"adzuna","source_job_id":"Boston:300","source_board":"adzuna:Boston",
+    "company":"Globex","title":"Data Analyst II","location":"Boston","dedupe_key":"globex|data analyst ii|boston",
+    "pipeline_state":"new","aggregator":true}]'::jsonb),
+  '{"inserted": 1, "updated": 0, "duplicates": 0}'::jsonb,
+  'a different title on the aggregator is a new job'
 );
 
 -- Closing: a second posting on the board, then a fetch that only sees acme:2

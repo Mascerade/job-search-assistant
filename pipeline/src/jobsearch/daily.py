@@ -163,6 +163,7 @@ def to_row(p: Posting, v: Verdict) -> JobRow:
         "tags": [*v.tags, "short-description"] if p.source in AGGREGATOR_ATS else v.tags,
         "pipeline_state": "new" if v.keep else "filtered_out",
         "filter_reason": v.reason,
+        "aggregator": p.source in AGGREGATOR_ATS,
     }
 
 
